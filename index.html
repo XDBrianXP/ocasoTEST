@@ -6,7 +6,7 @@
     <title>OCASO Coffee Club</title>
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>☕</text></svg>">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrious/4.0.2/qrious.min.js"></script>
-    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
     <div class="main-wrapper">
@@ -37,7 +37,7 @@
                     <div class="form-group">
                         <label>Correo Electrónico *</label>
                         <div class="email-row">
-                            <input type="text" id="emailUser" required placeholder="usuario">
+                            <input type="text" id="emailUser" required placeholder="usuario" autocapitalize="none" autocorrect="off" spellcheck="false">
                             <span>@</span>
                             <select id="emailDomain" required>
                                 <option value="">Selecciona...</option>
@@ -46,13 +46,15 @@
                                 <option value="yahoo.com">yahoo.com</option>
                                 <option value="hotmail.com">hotmail.com</option>
                                 <option value="icloud.com">icloud.com</option>
+                                <option value="otro">Otro dominio...</option>
                             </select>
                         </div>
+                        <input type="text" id="customEmailDomain" class="custom-domain-input" placeholder="Escribe tu dominio (ej. empresa.com)" autocapitalize="none" autocorrect="off" spellcheck="false" style="display: none;">
                     </div>
                     <div class="form-group">
                         <label>Confirmar Correo *</label>
                         <div class="email-row">
-                            <input type="text" id="confirmEmailUser" required placeholder="usuario">
+                            <input type="text" id="confirmEmailUser" required placeholder="usuario" autocapitalize="none" autocorrect="off" spellcheck="false">
                             <span>@</span>
                             <select id="confirmEmailDomain" required>
                                 <option value="">Selecciona...</option>
@@ -61,8 +63,10 @@
                                 <option value="yahoo.com">yahoo.com</option>
                                 <option value="hotmail.com">hotmail.com</option>
                                 <option value="icloud.com">icloud.com</option>
+                                <option value="otro">Otro dominio...</option>
                             </select>
                         </div>
+                        <input type="text" id="confirmCustomEmailDomain" class="custom-domain-input" placeholder="Confirma tu dominio (ej. empresa.com)" autocapitalize="none" autocorrect="off" spellcheck="false" style="display: none;">
                     </div>
                     <!-- APARTADO OCULTO POR FEATURE FLAG (HABILITAR_PREFERENCIAS_CONSUMO en app.js) -->
                     <div class="form-group" id="grupoPreferenciasRegistro" style="display: none;">
@@ -278,6 +282,6 @@
         </div>
     </div>
 
-    <script src="app.js"></script>
+    <script src="app.js?v=3"></script>
 </body>
 </html>

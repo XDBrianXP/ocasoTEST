@@ -140,6 +140,10 @@ body.no-scroll {
     flex: 1.5;
 }
 
+.custom-domain-input {
+    margin-top: 8px;
+}
+
 .submit-btn {
     width: 100%;
     padding: 15px;

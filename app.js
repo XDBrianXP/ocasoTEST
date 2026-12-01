@@ -42,6 +42,11 @@ document.addEventListener('DOMContentLoaded', () => {
     const btnLoginSubmit = document.getElementById('btnLoginSubmit');
     const btnLogout = document.getElementById('btnLogout');
     
+    const emailDomainSelect = document.getElementById('emailDomain');
+    const customEmailDomainInput = document.getElementById('customEmailDomain');
+    const confirmEmailDomainSelect = document.getElementById('confirmEmailDomain');
+    const confirmCustomEmailDomainInput = document.getElementById('confirmCustomEmailDomain');
+
     const grupoPreferenciasRegistro = document.getElementById('grupoPreferenciasRegistro');
     const bloqueNotasBarista = document.getElementById('bloqueNotasBarista');
     const selectPreferenciasRegistro = document.getElementById('alergias');
@@ -57,6 +62,24 @@ document.addEventListener('DOMContentLoaded', () => {
     const chkSelectAllTickets = document.getElementById('chkSelectAllTickets');
     const ticketsList = document.getElementById('ticketsList');
     const btnSendEmailPDF = document.getElementById('btnSendEmailPDF');
+
+    // Mostrar u ocultar campo de dominio personalizado al elegir "Otro dominio..."
+    const configurarToggleDominio = (selectEl, customInputEl) => {
+        if (!selectEl || !customInputEl) return;
+        selectEl.addEventListener('change', () => {
+            const esOtro = selectEl.value === 'otro';
+            customInputEl.style.display = esOtro ? 'block' : 'none';
+            customInputEl.required = esOtro;
+            if (esOtro) {
+                customInputEl.focus();
+            } else {
+                customInputEl.value = '';
+            }
+        });
+    };
+
+    configurarToggleDominio(emailDomainSelect, customEmailDomainInput);
+    configurarToggleDominio(confirmEmailDomainSelect, confirmCustomEmailDomainInput);
 
     // Inicializar galerías del menú (pública y dashboard) + Lightbox
     renderizarGaleriaMenu('publicMenuGallery');
@@ -141,23 +164,29 @@ document.addEventListener('DOMContentLoaded', () => {
 
     btnOpenModal.addEventListener('click', () => {
         const nombre = document.getElementById('nombre').value.trim();
-        const emailUser = document.getElementById('emailUser').value.trim();
-        const emailDomain = document.getElementById('emailDomain').value;
-        const confirmEmailUser = document.getElementById('confirmEmailUser').value.trim();
-        const confirmEmailDomain = document.getElementById('confirmEmailDomain').value;
         const alergias = HABILITAR_PREFERENCIAS_CONSUMO
             ? document.getElementById('alergias').value
             : 'Ninguna';
 
-        if (!nombre || !emailUser || !emailDomain || !confirmEmailUser || !confirmEmailDomain || (HABILITAR_PREFERENCIAS_CONSUMO && !alergias)) {
+        const correoPrincipal = construirCorreoDesdeCampos('emailUser', 'emailDomain', 'customEmailDomain');
+        const correoConfirmacion = construirCorreoDesdeCampos('confirmEmailUser', 'confirmEmailDomain', 'confirmCustomEmailDomain');
+
+        if (!nombre || !correoPrincipal.completo || !correoConfirmacion.completo || (HABILITAR_PREFERENCIAS_CONSUMO && !alergias)) {
             alert('Por favor completa todos los campos obligatorios (*).');
             return;
         }
 
-        const email = `${emailUser}@${emailDomain}`;
-        const confirmEmail = `${confirmEmailUser}@${confirmEmailDomain}`;
+        if (correoPrincipal.error) {
+            alert(correoPrincipal.error);
+            return;
+        }
 
-        if (email !== confirmEmail) {
+        if (correoConfirmacion.error) {
+            alert(correoConfirmacion.error);
+            return;
+        }
+
+        if (correoPrincipal.email !== correoConfirmacion.email) {
             alert('Los correos electrónicos no coinciden.');
             return;
         }
@@ -405,6 +434,14 @@ document.addEventListener('DOMContentLoaded', () => {
         vistaClubPublica = 'register';
         mostrarVistaPublica('register');
         document.getElementById('clientForm').reset();
+        if (customEmailDomainInput) {
+            customEmailDomainInput.style.display = 'none';
+            customEmailDomainInput.required = false;
+        }
+        if (confirmCustomEmailDomainInput) {
+            confirmCustomEmailDomainInput.style.display = 'none';
+            confirmCustomEmailDomainInput.required = false;
+        }
         if (selectPreferenciasRegistro && !HABILITAR_PREFERENCIAS_CONSUMO) {
             selectPreferenciasRegistro.value = 'Ninguna';
         }
@@ -427,6 +464,44 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 });
+
+// ==========================================
+// CONSTRUCCIÓN Y VALIDACIÓN DE CORREO CON DOMINIO PERSONALIZADO
+// ==========================================
+function construirCorreoDesdeCampos(userId, domainSelectId, customDomainId) {
+    const userVal = (document.getElementById(userId)?.value || '').trim().toLowerCase();
+    const selectVal = (document.getElementById(domainSelectId)?.value || '').trim().toLowerCase();
+    const customVal = (document.getElementById(customDomainId)?.value || '').trim().toLowerCase().replace(/^@+/, '');
+
+    const dominioFinal = selectVal === 'otro' ? customVal : selectVal;
+
+    if (!userVal || !selectVal || (selectVal === 'otro' && !dominioFinal)) {
+        return { completo: false, email: '', error: '' };
+    }
+
+    if (userVal.includes('@') || /\s/.test(userVal)) {
+        return {
+            completo: true,
+            email: '',
+            error: 'En el campo de usuario escribe solo la parte antes del @ y sin espacios.'
+        };
+    }
+
+    const dominioRegex = /^[a-z0-9-]+(\.[a-z0-9-]+)+$/;
+    if (!dominioRegex.test(dominioFinal)) {
+        return {
+            completo: true,
+            email: '',
+            error: 'Ingresa un dominio de correo válido (por ejemplo: empresa.com o live.com.mx).'
+        };
+    }
+
+    return {
+        completo: true,
+        email: `${userVal}@${dominioFinal}`,
+        error: ''
+    };
+}
 
 // ==========================================
 // NAVEGACIÓN PÚBLICA Y PESTAÑAS
@@ -603,7 +678,8 @@ async function sincronizarDatosCliente(email) {
 // REGISTRO NUEVO DIRECTO A GOOGLE SHEETS
 async function ejecutarRegistroCliente() {
     const nombre = document.getElementById('nombre').value.trim();
-    const email = `${document.getElementById('emailUser').value.trim()}@${document.getElementById('emailDomain').value}`;
+    const correoPrincipal = construirCorreoDesdeCampos('emailUser', 'emailDomain', 'customEmailDomain');
+    const email = correoPrincipal.email;
     const alergias = HABILITAR_PREFERENCIAS_CONSUMO
         ? (document.getElementById('alergias').value || 'Ninguna')
         : 'Ninguna';
