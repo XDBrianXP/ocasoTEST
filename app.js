@@ -800,6 +800,18 @@ function mostrarDashboard(user) {
     renderizarTickets(listaTickets);
 }
 
+function formatearEtiquetaPropinaWeb(ticket) {
+    const opcion = String(ticket.opcionPropina || '').trim();
+    const pers = Number(ticket.propinaPersonalizada || 0);
+    if (opcion === '10%' || opcion === '15%' || opcion === '20%') {
+        return `Propina (${opcion})`;
+    }
+    if (opcion === 'Otro %' && pers > 0) {
+        return `Propina (${pers}%)`;
+    }
+    return 'Propina';
+}
+
 function renderizarTickets(tickets) {
     const ticketsList = document.getElementById('ticketsList');
     const btnSendEmailPDF = document.getElementById('btnSendEmailPDF');
@@ -862,6 +874,12 @@ function renderizarTickets(tickets) {
         const idStr = String(t.idTicket);
         const isChecked = mostrarOpcionesMultiples ? ticketsSeleccionados.has(idStr) : true;
 
+        const consumo = Number(t.consumo !== undefined ? t.consumo : (t.total || 0));
+        const montoPropina = Math.round(Number(t.montoPropina || 0) * 100) / 100;
+        const totalCobrado = Number(t.totalCobrado || 0) > 0
+            ? Number(t.totalCobrado)
+            : Math.round((consumo + montoPropina) * 100) / 100;
+
         const productosHTML = (t.items && t.items.length > 0)
             ? t.items.map(item => `
                 <div class="ticket-product-row">
@@ -869,7 +887,20 @@ function renderizarTickets(tickets) {
                     <span class="ticket-product-Sub">$${Number(item.subtotal).toFixed(2)} MXN</span>
                 </div>
             `).join('')
-            : `<div class="ticket-product-row"><span>Consumo en barra</span><span>$${Number(t.total).toFixed(2)} MXN</span></div>`;
+            : `<div class="ticket-product-row"><span>Consumo en barra</span><span>$${consumo.toFixed(2)} MXN</span></div>`;
+
+        const propinaHTML = montoPropina > 0
+            ? `
+                <div class="ticket-product-row" style="border-top: 1px dashed rgba(128, 128, 128, 0.35); margin-top: 6px; padding-top: 6px;">
+                    <span>Consumo</span>
+                    <span class="ticket-product-Sub">$${consumo.toFixed(2)} MXN</span>
+                </div>
+                <div class="ticket-product-row">
+                    <span>${formatearEtiquetaPropinaWeb(t)}</span>
+                    <span class="ticket-product-Sub">$${montoPropina.toFixed(2)} MXN</span>
+                </div>
+            `
+            : '';
 
         const pagoTexto = t.metodoPago ? `Método de pago: ${t.metodoPago}` : '';
         const checkboxHTML = mostrarOpcionesMultiples
@@ -887,11 +918,12 @@ function renderizarTickets(tickets) {
                 </div>
                 <div class="ticket-item-body">
                     ${productosHTML}
+                    ${propinaHTML}
                 </div>
                 ${pagoTexto ? `<div class="ticket-payment-line">${pagoTexto}</div>` : ''}
                 <div class="ticket-item-footer">
                     <span class="ticket-barista">Atendió: ${t.barista}</span>
-                    <span class="ticket-total">Total: $${Number(t.total).toFixed(2)} MXN</span>
+                    <span class="ticket-total">Total: $${totalCobrado.toFixed(2)} MXN</span>
                 </div>
             </div>
         `;
